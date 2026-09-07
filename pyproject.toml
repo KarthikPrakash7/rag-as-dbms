@@ -1,0 +1,25 @@
+[tool.pytest.ini_options]
+pythonpath = [
+    "services/gateway",
+    "services/retrieval",
+    "services/ingestion",
+    "libs/rag_common",
+    "libs/eval",
+]
+markers = [
+    "slow: cluster/chaos/testcontainers tests, run in a separate CI job",
+]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+exclude = ["data", "infra"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = true

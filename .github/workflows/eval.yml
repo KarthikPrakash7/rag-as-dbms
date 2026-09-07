@@ -1,0 +1,39 @@
+name: eval
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "0 6 * * 1" # weekly, Monday 06:00 UTC
+
+jobs:
+  run-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bring up dev stack
+        run: docker compose -f infra/docker-compose.dev.yml up -d --build
+      - name: Wait for gateway
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8000/healthz && break
+            sleep 5
+          done
+      - name: Pull Ollama models
+        run: |
+          docker exec $(docker ps -qf name=ollama) ollama pull phi3.5
+          docker exec $(docker ps -qf name=ollama) ollama pull qwen2.5:7b-instruct
+      - name: Fetch corpus + ingest
+        run: |
+          pip install httpx beautifulsoup4
+          python scripts/fetch_corpus.py
+          docker compose -f infra/docker-compose.dev.yml --profile ingest run --rm ingestion
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install eval deps
+        run: pip install -e libs/rag_common -e libs/eval
+      - name: Run eval
+        run: python scripts/run_eval.py
+      - name: Tear down
+        if: always()
+        run: docker compose -f infra/docker-compose.dev.yml down

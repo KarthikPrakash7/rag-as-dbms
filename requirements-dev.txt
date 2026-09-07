@@ -1,0 +1,13 @@
+-e libs/rag_common
+-e libs/eval
+
+pytest==8.3.3
+pytest-asyncio==0.24.0
+testcontainers[qdrant]==4.8.1
+httpx==0.27.2
+ruff==0.6.9
+mypy==1.11.2
+spacy==3.7.5
+qdrant-client==1.11.1
+fastapi==0.115.0
+typer==0.12.5

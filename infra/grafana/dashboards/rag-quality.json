@@ -1,0 +1,36 @@
+{
+  "title": "RAG-DBMS: Quality (ragas)",
+  "uid": "rag-dbms-quality",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-24h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Faithfulness / Answer Relevance / Context Recall (by plan)",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "ragas_faithfulness", "legendFormat": "faithfulness {{plan_kind}}" },
+        { "expr": "ragas_answer_relevance", "legendFormat": "answer_relevance {{plan_kind}}" },
+        { "expr": "ragas_context_recall", "legendFormat": "context_recall {{plan_kind}}" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Plan-choice distribution",
+      "type": "piechart",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 9 },
+      "targets": [{ "expr": "sum(ragas_eval_query_count) by (plan_kind)", "legendFormat": "{{plan_kind}}" }]
+    },
+    {
+      "id": 3,
+      "title": "Recall@5 by query class",
+      "type": "bargauge",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 9 },
+      "targets": [{ "expr": "ragas_context_recall", "legendFormat": "{{query_class}}" }]
+    }
+  ]
+}

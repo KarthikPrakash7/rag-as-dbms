@@ -1,0 +1,112 @@
+name: rag-dbms
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.11.3
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test: ["CMD", "bash", "-c", "cat < /dev/null > /dev/tcp/localhost/6333"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "bash", "-c", "cat < /dev/null > /dev/tcp/localhost/11434"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  embedding-service:
+    build:
+      context: ..
+      dockerfile: services/embedding-service/Dockerfile
+    env_file: ../.env
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  reranker:
+    build:
+      context: ..
+      dockerfile: services/reranker/Dockerfile
+    env_file: ../.env
+    ports:
+      - "8002:8002"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  retrieval:
+    build:
+      context: ..
+      dockerfile: services/retrieval/Dockerfile
+    env_file: ../.env
+    environment:
+      QDRANT_URL: http://qdrant:6333
+    ports:
+      - "8003:8003"
+    depends_on:
+      qdrant:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: services/gateway/Dockerfile
+    env_file: ../.env
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      EMBEDDING_SERVICE_URL: http://embedding-service:8001
+      RERANKER_SERVICE_URL: http://reranker:8002
+      RETRIEVAL_SERVICE_URL: http://retrieval:8003
+      OLLAMA_URL: http://ollama:11434
+    ports:
+      - "8000:8000"
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      embedding-service:
+        condition: service_healthy
+      reranker:
+        condition: service_healthy
+      retrieval:
+        condition: service_started
+      ollama:
+        condition: service_healthy
+
+  ingestion:
+    build:
+      context: ..
+      dockerfile: services/ingestion/Dockerfile
+    env_file: ../.env
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      EMBEDDING_SERVICE_URL: http://embedding-service:8001
+    profiles: ["ingest"]
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      embedding-service:
+        condition: service_healthy
+
+volumes:
+  qdrant_data:
+  ollama_data:

@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-unit-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dev dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Install spaCy model
+        run: python -m spacy download en_core_web_sm
+      - name: ruff
+        run: ruff check .
+      - name: mypy
+        run: mypy libs services --ignore-missing-imports
+        continue-on-error: true
+      - name: unit tests
+        run: pytest tests/unit -v
+
+  integration-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dev dependencies
+        run: pip install -r requirements-dev.txt
+      - name: integration tests (testcontainers)
+        run: pytest tests/integration -v -m slow
+
+  docker-build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [gateway, retrieval, reranker, embedding-service, ingestion]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ${{ matrix.service }} image
+        run: docker build -f services/${{ matrix.service }}/Dockerfile -t rag-dbms-${{ matrix.service }}:ci .
