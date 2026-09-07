@@ -32,7 +32,7 @@ async def generate(
     fast_model: str,
     query: str,
     context: str,
-    timeout: float = 60.0,
+    timeout: float = 180.0,
 ) -> str:
     model = quality_model if model_tier == ModelTier.QUALITY else fast_model
     prompt = build_prompt(query, context)

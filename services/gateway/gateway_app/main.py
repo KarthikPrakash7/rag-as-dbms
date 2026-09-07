@@ -32,6 +32,7 @@ RERANKER_SERVICE_URL = os.environ.get("RERANKER_SERVICE_URL", "http://localhost:
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 OLLAMA_MODEL_QUALITY = os.environ.get("OLLAMA_MODEL_QUALITY", "qwen2.5:7b-instruct")
 OLLAMA_MODEL_FAST = os.environ.get("OLLAMA_MODEL_FAST", "phi3.5")
+GENERATION_TIMEOUT_S = float(os.environ.get("GENERATION_TIMEOUT_S", "180"))
 QDRANT_COLLECTION_PREFIX = os.environ.get("QDRANT_COLLECTION_PREFIX", "docs")
 QDRANT_COLLECTION_VERSION = os.environ.get("QDRANT_COLLECTION_VERSION", "v1")
 API_KEY = os.environ.get("API_KEY", "dev-local-key")
@@ -146,6 +147,7 @@ async def query(req: QueryRequest) -> QueryResponse:
             OLLAMA_MODEL_FAST,
             req.query,
             context_text,
+            timeout=GENERATION_TIMEOUT_S,
         )
         trace.answer = answer
         span.metadata.update(answer_len=len(answer))
