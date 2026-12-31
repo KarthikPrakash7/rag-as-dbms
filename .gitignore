@@ -9,7 +9,8 @@ venv/
 .ruff_cache/
 
 # Data
-data/corpus/
+data/corpus/*
+!data/corpus/.gitkeep
 *.db
 *.sqlite3
 

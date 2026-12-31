@@ -13,14 +13,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
       - name: Install dev dependencies
         run: pip install -r requirements-dev.txt
-      - name: Install spaCy model
-        run: python -m spacy download en_core_web_sm
       - name: ruff
         run: ruff check .
       - name: mypy
-        run: mypy libs services --ignore-missing-imports
+        run: mypy libs services --ignore-missing-imports --explicit-package-bases
         continue-on-error: true
       - name: unit tests
         run: pytest tests/unit -v
@@ -32,14 +31,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
       - name: Install dev dependencies
         run: pip install -r requirements-dev.txt
-      - name: integration tests (testcontainers)
+      - name: integration tests (Qdrant testcontainers)
         run: pytest tests/integration -v -m slow
 
   docker-build:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         service: [gateway, retrieval, reranker, embedding-service, ingestion]
     steps:
