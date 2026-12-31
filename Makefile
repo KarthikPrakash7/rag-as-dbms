@@ -1,4 +1,4 @@
-.PHONY: dev-up dev-down obs-up obs-down logs fetch-corpus ingest lint test unit-test eval chaos-test
+.PHONY: dev-up dev-down obs-up obs-down logs fetch-corpus ingest lint test unit-test integration-test eval chaos-test
 
 dev-up:
 	docker compose -f infra/docker-compose.dev.yml up -d --build
@@ -27,6 +27,9 @@ lint:
 
 unit-test:
 	pytest tests/unit -v
+
+integration-test:
+	pytest tests/integration -v -m slow
 
 test:
 	pytest tests -v -m "not slow"

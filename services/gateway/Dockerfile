@@ -6,8 +6,7 @@ COPY libs/rag_common ./libs/rag_common
 RUN pip install --no-cache-dir -e ./libs/rag_common
 
 COPY services/gateway/requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt \
-    && python -m spacy download en_core_web_sm
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY services/gateway/gateway_app ./gateway_app
 

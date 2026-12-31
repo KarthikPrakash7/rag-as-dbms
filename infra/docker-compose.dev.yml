@@ -30,7 +30,11 @@ services:
     build:
       context: ..
       dockerfile: services/embedding-service/Dockerfile
-    env_file: ../.env
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-base-en-v1.5}
     volumes:
       - hf_cache:/root/.cache/huggingface
     ports:
@@ -46,7 +50,11 @@ services:
     build:
       context: ..
       dockerfile: services/reranker/Dockerfile
-    env_file: ../.env
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      RERANKER_MODEL: ${RERANKER_MODEL:-BAAI/bge-reranker-base}
     volumes:
       - hf_cache:/root/.cache/huggingface
     ports:
@@ -62,7 +70,9 @@ services:
     build:
       context: ..
       dockerfile: services/retrieval/Dockerfile
-    env_file: ../.env
+    env_file:
+      - path: ../.env
+        required: false
     environment:
       QDRANT_URL: http://qdrant:6333
     ports:
@@ -75,13 +85,16 @@ services:
     build:
       context: ..
       dockerfile: services/gateway/Dockerfile
-    env_file: ../.env
+    env_file:
+      - path: ../.env
+        required: false
     environment:
       QDRANT_URL: http://qdrant:6333
       EMBEDDING_SERVICE_URL: http://embedding-service:8001
       RERANKER_SERVICE_URL: http://reranker:8002
       RETRIEVAL_SERVICE_URL: http://retrieval:8003
       OLLAMA_URL: http://ollama:11434
+      API_KEY: ${API_KEY:-dev-local-key}
     ports:
       - "8000:8000"
     depends_on:
@@ -100,10 +113,15 @@ services:
     build:
       context: ..
       dockerfile: services/ingestion/Dockerfile
-    env_file: ../.env
+    env_file:
+      - path: ../.env
+        required: false
     environment:
       QDRANT_URL: http://qdrant:6333
       EMBEDDING_SERVICE_URL: http://embedding-service:8001
+      CORPUS_DIR: /data/corpus
+    volumes:
+      - ../data/corpus:/data/corpus:ro
     profiles: ["ingest"]
     depends_on:
       qdrant:

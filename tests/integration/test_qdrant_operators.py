@@ -2,16 +2,48 @@
 mocking of the vector store. Exercises the same physical operators the
 retrieval service exposes over HTTP. Marked slow: needs Docker, skipped from
 the default `pytest -m "not slow"` CI job.
+
+The image is pinned to the same Qdrant version as infra/docker-compose.dev.yml.
+testcontainers 4.8.1 defaults to qdrant v1.8.3, which does not implement the
+`query_points` API used by qdrant-client 1.11.
 """
 
 from __future__ import annotations
+
+import shutil
+import subprocess
 
 import pytest
 from qdrant_client.http import models as qm
 from retrieval_app import operators
 from testcontainers.qdrant import QdrantContainer
 
-pytestmark = pytest.mark.slow
+QDRANT_IMAGE = "qdrant/qdrant:v1.11.3"
+
+
+def _docker_available() -> bool:
+    if shutil.which("docker") is None:
+        return False
+    try:
+        subprocess.run(
+            ["docker", "info"],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=15,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return True
+
+
+pytestmark = [
+    pytest.mark.slow,
+    pytest.mark.skipif(
+        not _docker_available(),
+        reason="Docker is required for Qdrant testcontainers integration tests",
+    ),
+]
 
 COLLECTION = "test_docs"
 DIM = 8
@@ -29,7 +61,7 @@ def _fake_sparse_vector(tokens: list[int]) -> tuple[list[int], list[float]]:
 
 @pytest.fixture(scope="module")
 def qdrant_client():
-    with QdrantContainer() as container:
+    with QdrantContainer(image=QDRANT_IMAGE) as container:
         client = container.get_client()
         client.create_collection(
             collection_name=COLLECTION,

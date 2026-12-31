@@ -1,5 +1,8 @@
 # rag-dbms-project
 
+[![ci](https://github.com/KarthikPrakash7/rag-as-dbms/actions/workflows/ci.yml/badge.svg)](https://github.com/KarthikPrakash7/rag-as-dbms/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A RAG system architected like a distributed DBMS: a query is analyzed, a
 cost-based optimizer picks a physical retrieval strategy, execution is traced
 end-to-end (`EXPLAIN RAG`), and the system has real distributed concerns --
@@ -94,8 +97,17 @@ python scripts/run_eval.py
 - `infra/` -- Docker Compose files (dev stack + observability overlay),
   Qdrant/Prometheus/Grafana/otel-collector config.
 - `docs/adr/` -- architecture decision records.
-- `tests/` -- `unit/` (pure logic, no I/O), `integration/` (testcontainers,
-  marked `slow`).
+- `tests/` -- `unit/` (pure logic, no I/O), `integration/` (Qdrant
+  testcontainers, marked `slow`; skipped when Docker is unavailable).
+
+CI runs lint, unit tests, Qdrant integration tests, and Docker image builds.
+The ragas eval workflow is manual (`workflow_dispatch`) because it needs the
+full local model stack; pull requests that touch eval code run a golden-QA
+smoke check instead of a weekly scheduled job.
 
 See `docs/architecture.md` and `docs/explain-rag-format.md` for more detail,
 and `docs/adr/` for the reasoning behind the key decisions.
+
+## License
+
+MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Karthik Prakash.
